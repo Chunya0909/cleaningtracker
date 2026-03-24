@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>715 掃區工作記錄表</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Fredoka+One&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fdf6e3;
+    --paper: #fffef9;
+    --line: #e8dfc8;
+    --ink: #2c2416;
+    --accent1: #f6e840; /* yellow highlight */
+    --accent2: #a8d8ea; /* blue - classroom */
+    --accent3: #d4b8e0; /* purple - bulletin */
+    --accent4: #b8e0b8; /* green - stair/recycle */
+    --accent5: #f9c6c6; /* pink - corridor */
+    --star: #ff9500;
+    --check: #2ecc71;
+    --morning: #ffeaa7;
+    --afternoon: #b2ebf2;
+    --shadow: rgba(44,36,22,0.10);
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    background-image:
+      repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 31px,
+        var(--line) 31px,
+        var(--line) 32px
+      );
+    font-family: 'Noto Sans TC', sans-serif;
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 24px 12px 60px;
+  }
+
+  /* Spiral binding effect */
+  body::before {
+    content: '';
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    width: 48px;
+    background: repeating-linear-gradient(
+      180deg,
+      transparent 0px,
+      transparent 20px,
+      #ccc 20px,
+      #ccc 22px,
+      #aaa 22px,
+      #aaa 28px,
+      #ccc 28px,
+      #ccc 30px,
+      transparent 30px,
+      transparent 50px
+    );
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding-left: 52px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 28px;
+    position: relative;
+  }
+
+  .header h1 {
+    font-family: 'Fredoka One', 'Noto Sans TC', sans-serif;
+    font-size: clamp(28px, 6vw, 52px);
+    color: var(--ink);
+    letter-spacing: 2px;
+    text-shadow: 3px 3px 0 var(--accent1);
+    line-height: 1.2;
+  }
+
+  .header .subtitle {
+    font-size: 15px;
+    color: #7a6a50;
+    margin-top: 6px;
+    font-weight: 500;
+  }
+
+  /* Week selector */
+  .week-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .week-bar label {
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--ink);
+  }
+
+  .week-bar input[type="date"] {
+    border: 2.5px solid var(--ink);
+    border-radius: 10px;
+    padding: 6px 14px;
+    font-family: inherit;
+    font-size: 15px;
+    background: var(--paper);
+    color: var(--ink);
+    cursor: pointer;
+    outline: none;
+  }
+
+  .week-range {
+    font-size: 14px;
+    color: #7a6a50;
+    font-weight: 500;
+    background: var(--accent1);
+    padding: 4px 14px;
+    border-radius: 20px;
+    border: 2px solid var(--ink);
+  }
+
+  /* Reset button */
+  .btn-reset {
+    background: #ff6b6b;
+    color: white;
+    border: 2.5px solid var(--ink);
+    border-radius: 10px;
+    padding: 6px 18px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.1s;
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+  .btn-reset:hover { transform: translate(-1px,-1px); box-shadow: 3px 3px 0 var(--ink); }
+  .btn-reset:active { transform: translate(1px,1px); box-shadow: 1px 1px 0 var(--ink); }
+
+  /* Day tabs */
+  .days-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+
+  .day-tab {
+    flex: 1;
+    min-width: 80px;
+    padding: 8px 4px;
+    text-align: center;
+    border: 2.5px solid var(--ink);
+    border-radius: 12px 12px 0 0;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 14px;
+    background: var(--paper);
+    color: #7a6a50;
+    transition: all 0.15s;
+    position: relative;
+    user-select: none;
+  }
+
+  .day-tab.active {
+    background: var(--accent1);
+    color: var(--ink);
+    border-bottom-color: var(--accent1);
+    z-index: 2;
+  }
+
+  .day-tab .day-date {
+    font-size: 11px;
+    font-weight: 500;
+    display: block;
+    margin-top: 2px;
+    color: #9a8a70;
+  }
+
+  .day-tab.active .day-date { color: #5a4a20; }
+
+  .day-tab .day-progress {
+    position: absolute;
+    top: 4px; right: 6px;
+    font-size: 10px;
+    background: var(--check);
+    color: white;
+    border-radius: 10px;
+    padding: 0 5px;
+    display: none;
+  }
+  .day-tab.has-checks .day-progress { display: block; }
+
+  /* Day panel */
+  .day-panel {
+    background: var(--paper);
+    border: 2.5px solid var(--ink);
+    border-radius: 0 16px 16px 16px;
+    padding: 20px 18px 24px;
+    box-shadow: 4px 4px 0 var(--ink);
+    margin-bottom: 24px;
+  }
+
+  .session-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .session {
+    border-radius: 14px;
+    padding: 14px;
+    border: 2px solid var(--ink);
+  }
+
+  .session-morning { background: var(--morning); }
+  .session-afternoon { background: var(--afternoon); }
+
+  .session-title {
+    font-weight: 900;
+    font-size: 15px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .session-icon { font-size: 18px; }
+
+  /* Group header */
+  .group-header {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #7a6a50;
+    margin: 10px 0 6px;
+    padding-bottom: 3px;
+    border-bottom: 1.5px dashed #cbb98a;
+  }
+
+  /* Task item */
+  .task-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 6px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.12s;
+    user-select: none;
+    margin-bottom: 2px;
+  }
+
+  .task-item:hover { background: rgba(0,0,0,0.05); }
+
+  .task-item.checked {
+    text-decoration: line-through;
+    color: #999;
+  }
+
+  .task-item.checked .task-checkbox { background: var(--check); border-color: var(--check); }
+  .task-item.checked .task-checkbox::after { opacity: 1; }
+
+  .task-checkbox {
+    width: 22px;
+    height: 22px;
+    border: 2.5px solid var(--ink);
+    border-radius: 6px;
+    flex-shrink: 0;
+    background: white;
+    position: relative;
+    transition: all 0.15s;
+  }
+
+  .task-checkbox::after {
+    content: '✓';
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 14px;
+    font-weight: 900;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .task-name {
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.3;
+    flex: 1;
+  }
+
+  .task-person {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  /* Star animation */
+  @keyframes popStar {
+    0% { transform: scale(0) rotate(-20deg); opacity: 0; }
+    60% { transform: scale(1.3) rotate(10deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+
+  .star-badge {
+    display: none;
+    font-size: 16px;
+    animation: popStar 0.3s ease forwards;
+  }
+  .task-item.checked .star-badge { display: inline; }
+
+  /* Summary bar */
+  .summary-bar {
+    background: var(--paper);
+    border: 2.5px solid var(--ink);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    box-shadow: 3px 3px 0 var(--ink);
+    margin-bottom: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .summary-title {
+    font-weight: 900;
+    font-size: 15px;
+    margin-right: 4px;
+  }
+
+  .summary-stat {
+    background: var(--accent1);
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    padding: 4px 14px;
+    font-weight: 700;
+    font-size: 14px;
+  }
+
+  .progress-outer {
+    flex: 1;
+    min-width: 120px;
+    height: 14px;
+    background: #e8dfc8;
+    border-radius: 10px;
+    border: 2px solid var(--ink);
+    overflow: hidden;
+  }
+
+  .progress-inner {
+    height: 100%;
+    background: linear-gradient(90deg, var(--check), #27ae60);
+    border-radius: 10px;
+    transition: width 0.4s cubic-bezier(.4,2,.6,1);
+  }
+
+  /* Leaderboard */
+  .leaderboard {
+    background: var(--paper);
+    border: 2.5px solid var(--ink);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    box-shadow: 3px 3px 0 var(--ink);
+    margin-bottom: 20px;
+  }
+
+  .leaderboard-title {
+    font-weight: 900;
+    font-size: 16px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .lb-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 8px;
+  }
+
+  .lb-card {
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg);
+    transition: transform 0.15s;
+  }
+
+  .lb-card:hover { transform: translateY(-2px); }
+
+  .lb-rank {
+    font-size: 18px;
+    font-weight: 900;
+    min-width: 28px;
+    text-align: center;
+  }
+
+  .lb-info { flex: 1; min-width: 0; }
+
+  .lb-name {
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .lb-stars {
+    font-size: 12px;
+    color: var(--star);
+  }
+
+  .lb-bar-outer {
+    width: 100%;
+    height: 5px;
+    background: #e8dfc8;
+    border-radius: 5px;
+    margin-top: 3px;
+  }
+
+  .lb-bar-inner {
+    height: 100%;
+    background: var(--star);
+    border-radius: 5px;
+    transition: width 0.5s ease;
+  }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .session-row { grid-template-columns: 1fr; }
+    .lb-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+  }
+
+  /* Print */
+  @media print {
+    body::before { display: none; }
+    .container { padding-left: 16px; }
+    .btn-reset, .week-bar button { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>🧹 715 掃區工作記錄 114-2</h1>
+    <div class="subtitle">每天打掃，勾選完成，積累星星！⭐</div>
+  </div>
+
+  <div class="week-bar">
+    <label>📅 選擇週次起始日：</label>
+    <input type="date" id="weekStart" />
+    <span class="week-range" id="weekRangeLabel">—</span>
+    <button class="btn-reset" onclick="resetWeek()">🔄 重置本週</button>
+  </div>
+
+  <div class="days-tabs" id="daysTabs"></div>
+  <div class="day-panel" id="dayPanel"></div>
+
+  <div class="summary-bar" id="summaryBar">
+    <span class="summary-title">📊 本週進度</span>
+    <span class="summary-stat" id="summaryCount">0 / 0</span>
+    <div class="progress-outer">
+      <div class="progress-inner" id="progressInner" style="width:0%"></div>
+    </div>
+    <span id="summaryEmoji">💪</span>
+  </div>
+
+  <div class="leaderboard">
+    <div class="leaderboard-title">🏆 本週打掃英雄榜</div>
+    <div class="lb-grid" id="leaderboard"></div>
+  </div>
+</div>
+
+<script>
+// ============ DATA ============
+const TASKS = [
+  // 內掃區
+  { id:'c1', group:'教室組', person:'李宜宣', duty:'掃地 第1~2排', area:'inner' },
+  { id:'c2', group:'教室組', person:'蕭云甄', duty:'掃地 第3-4排', area:'inner' },
+  { id:'c3', group:'教室組', person:'魏奕綺', duty:'掃地 第5-6排', area:'inner' },
+  { id:'c4', group:'教室組', person:'張倪嘉', duty:'拖地 第1-3排', area:'inner' },
+  { id:'c5', group:'教室組', person:'林涵瑜', duty:'拖地 第4-6排', area:'inner' },
+  { id:'c6', group:'教室組', person:'黃雅芳', duty:'窗戶', area:'inner' },
+  { id:'h1', group:'走廊組', person:'毛依雯', duty:'走廊地板掃', area:'inner' },
+  { id:'h2', group:'走廊組', person:'黃雅婷', duty:'走廊拖地', area:'inner' },
+  { id:'h3', group:'走廊組', person:'李昊陞', duty:'擦欄杆/柱子/牆', area:'inner' },
+  { id:'h4', group:'走廊組', person:'裴國景', duty:'垃圾桶旁的地', area:'inner' },
+  { id:'b1', group:'公布欄組', person:'蔡尚恩', duty:'課表/講台/電腦桌', area:'inner' },
+  { id:'b2', group:'公布欄組', person:'徐宇絃', duty:'抬水桶', area:'inner' },
+  { id:'b3', group:'公布欄組', person:'蘇冠睿', duty:'公告欄/置物櫃/書櫃', area:'inner' },
+  { id:'b4', group:'公布欄組', person:'彭皓禎', duty:'整理掃具', area:'inner' },
+  { id:'b5', group:'公布欄組', person:'張恩碩', duty:'黑板', area:'inner' },
+  // 外掃區
+  { id:'sa1', group:'樓梯A組', person:'范紘瑞', duty:'1~2樓樓梯(四段)掃地', area:'outer' },
+  { id:'sa2', group:'樓梯A組', person:'馮珈儀', duty:'1~2樓樓梯(四段)拖地', area:'outer' },
+  { id:'sa3', group:'樓梯A組', person:'鄭珮雯', duty:'1-2樓平台(三面)掃地', area:'outer' },
+  { id:'sa4', group:'樓梯A組', person:'黃靖婷', duty:'1-2樓平台(三面)拖地', area:'outer' },
+  { id:'sa5', group:'樓梯A組', person:'侯承佑', duty:'1-2樓窗戶玻璃', area:'outer' },
+  { id:'sa6', group:'樓梯A組', person:'洪唯欣', duty:'扶手', area:'outer' },
+  { id:'sb1', group:'樓梯B組', person:'陳宇傑', duty:'2-3樓樓梯(四段)掃地', area:'outer' },
+  { id:'sb2', group:'樓梯B組', person:'莊晉銓', duty:'2-3樓樓梯(四段)拖地', area:'outer' },
+  { id:'sb3', group:'樓梯B組', person:'黃柏霖', duty:'2-3樓平台(三面)掃地', area:'outer' },
+  { id:'sb4', group:'樓梯B組', person:'廖崇善', duty:'2-3樓平台(三面)拖地', area:'outer' },
+  { id:'sb5', group:'樓梯B組', person:'陳冠霖', duty:'2-3樓窗戶玻璃', area:'outer' },
+  { id:'sb6', group:'樓梯B組', person:'林恩平', duty:'抬水', area:'outer' },
+  { id:'r1', group:'資源回收組', person:'朱晨羽', duty:'紙餐具', area:'outer' },
+  { id:'r2', group:'資源回收組', person:'邱永承', duty:'塑膠', area:'outer' },
+  { id:'r3', group:'資源回收組', person:'沈帛霆', duty:'一般垃圾', area:'outer' },
+  { id:'r4', group:'資源回收組', person:'黃羽希', duty:'紙類', area:'outer' },
+];
+
+const DAYS = ['一','二','三','四','五'];
+const SESSIONS = ['morning','afternoon'];
+const SESSION_LABEL = { morning:'☀️ 早上打掃', afternoon:'🌤️ 下午打掃' };
+
+let weekKey = '';
+let currentDay = 0;
+let state = {}; // state[weekKey][day][session][taskId] = true/false
+
+function getMondayOfWeek(d) {
+  const date = new Date(d);
+  const day = date.getDay();
+  const diff = day === 0 ? -6 : 1 - day;
+  date.setDate(date.getDate() + diff);
+  return date;
+}
+
+function fmtDate(d) {
+  return `${d.getMonth()+1}/${d.getDate()}`;
+}
+
+function getWeekDates(monday) {
+  return Array.from({length:5}, (_,i) => {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    return d;
+  });
+}
+
+function loadState() {
+  try {
+    return JSON.parse(localStorage.getItem('715_cleaning') || '{}');
+  } catch { return {}; }
+}
+
+function saveState() {
+  localStorage.setItem('715_cleaning', JSON.stringify(state));
+}
+
+function getCheck(day, session, taskId) {
+  return !!(state[weekKey] && state[weekKey][day] && state[weekKey][day][session] && state[weekKey][day][session][taskId]);
+}
+
+function setCheck(day, session, taskId, val) {
+  if (!state[weekKey]) state[weekKey] = {};
+  if (!state[weekKey][day]) state[weekKey][day] = {};
+  if (!state[weekKey][day][session]) state[weekKey][day][session] = {};
+  state[weekKey][day][session][taskId] = val;
+  saveState();
+}
+
+function totalTasks() { return TASKS.length * 2; }
+function totalCheckedForWeek() {
+  let count = 0;
+  for (let d = 0; d < 5; d++) {
+    for (const s of SESSIONS) {
+      for (const t of TASKS) {
+        if (getCheck(d, s, t.id)) count++;
+      }
+    }
+  }
+  return count;
+}
+
+function checkedForDay(day) {
+  let count = 0;
+  for (const s of SESSIONS) for (const t of TASKS) if (getCheck(day, s, t.id)) count++;
+  return count;
+}
+
+function totalPerDay() { return TASKS.length * 2; }
+
+// Person star count across whole week
+function personStars() {
+  const stars = {};
+  for (const t of TASKS) stars[t.person] = 0;
+  for (let d = 0; d < 5; d++) {
+    for (const s of SESSIONS) {
+      for (const t of TASKS) {
+        if (getCheck(d, s, t.id)) stars[t.person]++;
+      }
+    }
+  }
+  return stars;
+}
+
+function renderDayTabs(weekDates) {
+  const container = document.getElementById('daysTabs');
+  container.innerHTML = '';
+  for (let i = 0; i < 5; i++) {
+    const cnt = checkedForDay(i);
+    const tab = document.createElement('div');
+    tab.className = 'day-tab' + (i === currentDay ? ' active' : '') + (cnt > 0 ? ' has-checks' : '');
+    tab.innerHTML = `<span>週${DAYS[i]}</span><span class="day-date">${fmtDate(weekDates[i])}</span>${cnt > 0 ? `<span class="day-progress">${cnt}</span>` : ''}`;
+    tab.onclick = () => { currentDay = i; renderAll(weekDates); };
+    container.appendChild(tab);
+  }
+}
+
+function groupTasks(tasks) {
+  const groups = {};
+  for (const t of tasks) {
+    if (!groups[t.group]) groups[t.group] = [];
+    groups[t.group].push(t);
+  }
+  return groups;
+}
+
+function renderSession(day, session) {
+  const div = document.createElement('div');
+  div.className = `session session-${session}`;
+  div.innerHTML = `<div class="session-title"><span class="session-icon">${session==='morning'?'☀️':'🌤️'}</span>${SESSION_LABEL[session]}</div>`;
+
+  const innerTasks = TASKS.filter(t => t.area === 'inner');
+  const outerTasks = TASKS.filter(t => t.area === 'outer');
+
+  function renderGroup(label, tasks) {
+    const gh = document.createElement('div');
+    gh.className = 'group-header';
+    gh.textContent = label;
+    div.appendChild(gh);
+    const grouped = groupTasks(tasks);
+    for (const [grp, list] of Object.entries(grouped)) {
+      const gLabel = document.createElement('div');
+      gLabel.style.cssText = 'font-size:11px;color:#aaa;margin:4px 0 2px 2px;font-weight:600;';
+      gLabel.textContent = grp;
+      div.appendChild(gLabel);
+      for (const t of list) {
+        const item = document.createElement('div');
+        const checked = getCheck(day, session, t.id);
+        item.className = 'task-item' + (checked ? ' checked' : '');
+        item.innerHTML = `
+          <div class="task-checkbox"></div>
+          <span class="task-name">${t.duty}</span>
+          <span class="task-person">${t.person}</span>
+          <span class="star-badge">⭐</span>
+        `;
+        item.onclick = () => {
+          const newVal = !getCheck(day, session, t.id);
+          setCheck(day, session, t.id, newVal);
+          // Pop animation
+          if (newVal) {
+            item.classList.add('checked');
+            item.querySelector('.star-badge').style.animation = 'none';
+            setTimeout(() => { item.querySelector('.star-badge').style.animation = ''; }, 10);
+          } else {
+            item.classList.remove('checked');
+          }
+          renderSummary();
+          renderLeaderboard();
+          renderDayTabs(getWeekDates(getMondayOfWeek(document.getElementById('weekStart').value || new Date())));
+        };
+        div.appendChild(item);
+      }
+    }
+  }
+
+  renderGroup('🏫 內掃區（莊子瑜組）', innerTasks);
+  renderGroup('🚪 外掃區（王超燁組）', outerTasks);
+  return div;
+}
+
+function renderDayPanel(day, weekDates) {
+  const panel = document.getElementById('dayPanel');
+  panel.innerHTML = `<div style="font-weight:900;font-size:18px;margin-bottom:14px;">📆 週${DAYS[day]}（${fmtDate(weekDates[day])}）打掃紀錄</div>`;
+  const row = document.createElement('div');
+  row.className = 'session-row';
+  row.appendChild(renderSession(day, 'morning'));
+  row.appendChild(renderSession(day, 'afternoon'));
+  panel.appendChild(row);
+}
+
+function renderSummary() {
+  const total = TASKS.length * 2 * 5;
+  const checked = totalCheckedForWeek();
+  const pct = total > 0 ? Math.round(checked/total*100) : 0;
+  document.getElementById('summaryCount').textContent = `${checked} / ${total} (${pct}%)`;
+  document.getElementById('progressInner').style.width = pct + '%';
+  const emoji = pct === 100 ? '🎉🎊' : pct >= 80 ? '🔥' : pct >= 50 ? '💪' : pct >= 20 ? '😤' : '🌱';
+  document.getElementById('summaryEmoji').textContent = emoji;
+}
+
+function renderLeaderboard() {
+  const stars = personStars();
+  const sorted = Object.entries(stars).sort((a,b) => b[1]-a[1]);
+  const max = sorted[0]?.[1] || 1;
+  const medals = ['🥇','🥈','🥉'];
+  const lb = document.getElementById('leaderboard');
+  lb.innerHTML = '';
+  sorted.forEach(([name, cnt], i) => {
+    const card = document.createElement('div');
+    card.className = 'lb-card';
+    const barPct = Math.round(cnt/max*100);
+    card.innerHTML = `
+      <div class="lb-rank">${i < 3 ? medals[i] : i+1}</div>
+      <div class="lb-info">
+        <div class="lb-name">${name}</div>
+        <div class="lb-stars">${'⭐'.repeat(Math.min(cnt,10))}${cnt > 10 ? ` +${cnt-10}` : ''}</div>
+        <div class="lb-bar-outer"><div class="lb-bar-inner" style="width:${barPct}%"></div></div>
+      </div>
+    `;
+    lb.appendChild(card);
+  });
+  if (sorted.every(([,c]) => c === 0)) {
+    lb.innerHTML = '<div style="color:#aaa;font-size:14px;grid-column:1/-1;text-align:center;">還沒有人勾選打掃喔！開始打掃吧 💪</div>';
+  }
+}
+
+function renderAll(weekDates) {
+  renderDayTabs(weekDates);
+  renderDayPanel(currentDay, weekDates);
+  renderSummary();
+  renderLeaderboard();
+}
+
+function resetWeek() {
+  if (!confirm('確定要重置本週所有記錄嗎？')) return;
+  if (state[weekKey]) { delete state[weekKey]; saveState(); }
+  const inp = document.getElementById('weekStart');
+  const monday = getMondayOfWeek(inp.value || new Date());
+  renderAll(getWeekDates(monday));
+}
+
+function initWeek(dateStr) {
+  const monday = getMondayOfWeek(dateStr || new Date());
+  weekKey = monday.toISOString().slice(0,10);
+  const weekDates = getWeekDates(monday);
+  document.getElementById('weekRangeLabel').textContent =
+    `${fmtDate(weekDates[0])} ~ ${fmtDate(weekDates[4])}`;
+  renderAll(weekDates);
+}
+
+// Init
+state = loadState();
+currentDay = 0;
+
+const inp = document.getElementById('weekStart');
+// Set default to current Monday
+const today = new Date();
+const mon = getMondayOfWeek(today);
+inp.value = mon.toISOString().slice(0,10);
+inp.addEventListener('change', () => {
+  currentDay = 0;
+  initWeek(inp.value);
+});
+initWeek(inp.value);
+</script>
+</body>
+</html>
